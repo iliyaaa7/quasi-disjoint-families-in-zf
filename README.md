@@ -8,7 +8,17 @@ For a fixed nonnegative integer $d$, suppose an injection from $\mathcal P(X)$ t
 
 The proof partitions the points by the membership tests already made. Two early incidences restrict a profile to a finite set of possibilities. The first differing incidence orders any remaining ties. A diagonal construction splits a cell at every stage, in contradiction with Hartogs' theorem.
 
-## What Lean checks
+## Revised proof of the original question
+
+[Revised.lean](Revised.lean) is a self-contained alternative for the case $d=1$. Run `lake env lean -DwarningAsError=true Revised.lean` using the pinned environment. Compile it separately from the original modules, which share declaration names.
+
+* `Quasi.noFamilyZF` assumes excluded middle and three distinct points. It constructs the Hartogs bound, truncation, uniform coding and escape internally.
+* `Quasi.infiniteResult` assumes excluded middle and decidable equality on the infinite type. Both reports list only `propext` and `Quot.sound`.
+* The closed Lean adapter uses the standard classical instances and reports `Classical.choice`. The formalization is at the object level. The mathematical argument can be read in classical ZF. No formal relative consistency claim or priority claim is made.
+
+The word coding proof in this revision replaces the appeal to constructibility for pairs. The manuscript and original files below describe the earlier route.
+
+## Original Lean files
 
 Both files concern the original bound $d=1$.
 
