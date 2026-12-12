@@ -1,0 +1,89 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1.06in]{geometry}
+\usepackage{amsmath,amsthm,amssymb,microtype,xcolor}
+\definecolor{ink}{RGB}{21,66,99}
+\usepackage[colorlinks=true,urlcolor=ink,linkcolor=ink,citecolor=ink]{hyperref}
+\hypersetup{pdftitle={Uniformly bounded intersections and the power set in ZF},pdfauthor={Iliya Ravesh}}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\Pow}{\mathcal P}
+\newcommand{\ZF}{\mathsf{ZF}}
+\newcommand{\thinset}[2]{[#1]^{\leq #2}}
+\newcommand{\heading}[1]{\section*{\color{ink}#1}}
+\setlength{\parskip}{3pt}
+\begin{document}
+\begin{center}
+{\small\color{ink} PREPRINT \quad $\cdot$ \quad SET THEORY \quad $\cdot$ \quad DECEMBER 2026}\\[16pt]
+{\LARGE\bfseries Uniformly bounded intersections\\[3pt] and the power set in ZF}\\[12pt]
+{\large Iliya Ravesh}
+\end{center}
+\begin{abstract}
+Can a family of subsets of an infinite set have the cardinality of its power set if any two distinct members meet in at most one point? We give a negative answer in ZF. More generally, a fixed finite intersection bound $d$ forces the underlying set to have at most $d+1$ elements if the family is equinumerous with the power set. The proof encodes the incidence profiles of points by short lists of ordinals. A diagonal argument then produces a new member of the family at every stage of a Hartogs recursion.
+\end{abstract}
+\heading{1. The question and the sharp bound}
+Dominic van der Zypen asked whether the case $d=1$ below could be consistent with ZF for an infinite set \cite{mo}. Write $\Pow(X)$ for the power set of $X$. All statements through Section 3 are in ZF.
+\begin{theorem}\label{main}
+Let $d$ be a nonnegative integer. There exists an injection $F:\Pow(X)\to\Pow(X)$ satisfying
+\[
+ A\ne B\quad\Longrightarrow\quad |F(A)\cap F(B)|\le d
+\]
+if and only if $|X|\le d+1$.
+\end{theorem}
+If $|X|\le d+1$, take the identity, since two distinct subsets cannot both contain all $d+1$ points. In the other direction the obstruction is subtle for sets that cannot be well ordered. For example, one might try to recover each large image from a pair of points when $d=1$. Selecting such a pair from each image would require justification. Moreover, Peng, Shen and Wu \cite{psw} show that it is consistent with ZF that the two-element subsets of an infinite set map onto its power set.
+
+Our approach assigns codes to cells of a partition. The cells inherit an order from the stages already constructed. This makes it possible to select codes without well ordering the points inside a cell.
+
+\begin{corollary}
+No infinite $X$ admits a family $S\subseteq\Pow(X)$ equinumerous with $\Pow(X)$ whose distinct members have intersections of size at most one.
+\end{corollary}
+\begin{proof}
+Compose a bijection from $\Pow(X)$ to $S$ with the inclusion and apply Theorem~\ref{main} with $d=1$.
+\end{proof}
+\newpage
+\heading{2. Uniform coding and the splitting lemma}
+Put $m=d+1$. Write $\thinset{Y}{m}$ for all subsets of $Y$ of size at most $m$.
+\begin{lemma}\label{coding}
+There is a single definable rule assigning to each infinite ordinal $\delta$ an injection $j_\delta:\thinset{\delta}{m}\to\delta$.
+\end{lemma}
+\begin{proof}
+In the constructible universe $L$, every infinite well-ordered set has the same cardinality as its nonempty finite Cartesian powers. Thus the required injections exist in $L$. Use the least one in the canonical definable well-order of $L$ \cite{jech}. Every ordinal and every finite set of ordinals belongs to $L$, so the domain computed in $L$ is the full domain in the ambient universe. Injectivity is absolute here. The rule uses no sequence of arbitrary choices.
+\end{proof}
+
+Suppose toward a contradiction that $F$ is as in Theorem~\ref{main} and fix $m+1$ distinct points of $X$. Given an ordinal-indexed history $(B_\xi)_{\xi<\alpha}$ of distinct values of $F$, partition $X$ by membership in every $B_\xi$ and in the first $m$ singleton sets of the fixed points. There are at least $m+1$ cells. Call a subset \emph{saturated} if it is a union of cells.
+\begin{lemma}\label{split}
+The history and fixed points determine a value of $F$ which is not saturated.
+\end{lemma}
+\begin{proof}
+For each cell record the $m$ singleton bits and the first at most \emph{two} ordinals $\xi$ for which the cell lies in $B_\xi$. Order these records by bits, list length and then lexicographically. A list of length less than two determines the full profile. All cells sharing a two-index list lie inside the intersection of those two sets, which has at most $d$ points. Order these finitely many cells by the first ordinal where their full membership bits differ, with $0$ before $1$. This is a linear order on a finite set, hence a well-order. For $d=1$ there is no tie to break. Thus the cells are canonically well ordered. Index them by their order type $\delta$ as $(C_i)_{i<\delta}$.
+
+For $A\subseteq\delta$ put $U_A=\bigcup_{i\in A}C_i$. Call $A$ good if $F(U_A)$ is saturated. Encode a good $A$ by the first at most $m$ indices of cells contained in $F(U_A)$. This code is injective. A short code specifies the whole image. A common full code forces the two images to share $m$ disjoint nonempty cells, hence at least $m$ points by finite choice in ZF. In either case the images agree, so the inputs agree by injectivity. The nonempty disjoint cells then recover $A$.
+\newpage
+For finite $\delta$, the number of good sets is at most
+$\sum_{k=0}^m\binom{\delta}{k}<2^\delta$ since $\delta\ge m+1$. Use the bad set with least binary code $\sum_{i\in A}2^i$.
+
+For infinite $\delta$, compose the code with $j_\delta$ from Lemma~\ref{coding} to get an injection $e$ from good subsets into $\delta$. Put
+\[
+ D=\{i<\delta:\exists A\text{ good with }e(A)=i\text{ and }i\notin A\}.
+\]
+If $D$ were good, setting $i=e(D)$ would give $i\in D$ if and only if $i\notin D$ by injectivity. Use $D$ as the bad set. In both cases the image of the union specified by the bad set splits a cell, as claimed.
+\end{proof}
+
+\heading{3. The recursion}
+\begin{proof}[Proof of Theorem~\ref{main}, necessity]
+Let $\theta$ be the Hartogs ordinal of $\Pow(X)$, the least ordinal admitting no injection into $\Pow(X)$ \cite{jech}. Recursively append the value from Lemma~\ref{split} at each stage $\alpha<\theta$. For definiteness return $\varnothing$ on a history that fails the hypotheses of the lemma. Every earlier value is saturated for the current partition. The new value is therefore distinct from all of them. By transfinite induction the fallback case never occurs, including at limit stages where the history is the union of the earlier compatible histories. Replacement now gives an injection $\theta\to\Pow(X)$, a contradiction.
+\end{proof}
+
+\heading{4. Formal verification and provenance}
+The accompanying Lean 4 code treats $d=1$. The theorem \texttt{Quasi.obstruction} checks the recursion from explicit inputs for excluded middle, the index order and bound, truncation, and uniform escape from codes. Its axiom report contains only propositional extensionality and quotient soundness. The separate closed theorem \texttt{Quasi.noEquinumerousFamily} uses classical choice in the ambient Lean universe. The ZF construction of the inputs, including Lemma~\ref{coding}, and the general finite bound are proved here on paper. No formalization of the metatheory of ZF is claimed.
+
+\textbf{AI disclosure.} OpenAI Codex developed the proof, drafted the manuscript and wrote the Lean files at the author's request. This preprint awaits independent review.
+
+\begingroup\small
+\begin{thebibliography}{3}
+\bibitem{mo} D. van der Zypen, \emph{Quasi-disjoint subsets of an infinite set and $\neg\mathsf{AC}$}, \href{https://mathoverflow.net/questions/198950}{MathOverflow 198950} (2015).
+\bibitem{jech} T. Jech, \emph{Set Theory}, Third Millennium Edition, Springer, 2003, Chapters 3 and 13.
+\bibitem{psw} Y. Peng, G. Shen and L. Wu, \emph{A surjection from square onto power}, \href{https://arxiv.org/abs/2207.13300}{arXiv:2207.13300} (2022).
+\end{thebibliography}
+\endgroup
+\end{document}
