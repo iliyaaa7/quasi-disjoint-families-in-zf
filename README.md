@@ -8,7 +8,27 @@ For a fixed nonnegative integer $d$, suppose an injection from $\mathcal P(X)$ t
 
 The proof partitions the points by the membership tests already made. Two early incidences restrict a profile to a finite set of possibilities. The first differing incidence orders any remaining ties. A diagonal construction splits a cell at every stage, in contradiction with Hartogs' theorem.
 
-## Revised proof of the original question
+## Current proof for MathOverflow 198950
+
+[ChoiceFree.lean](ChoiceFree.lean) gives a negative answer for intersection bound one. [PR 267812](https://github.com/lefttosolve2/open-math-agents/pull/267812/files) contains the [statement](https://github.com/iliyaaa7/open-math-agents/blob/344a4bda463ef9800463b6290c6861fd0ec57bee/statements/mo-198950.lean) and [proof](https://github.com/iliyaaa7/open-math-agents/blob/344a4bda463ef9800463b6290c6861fd0ec57bee/proofs/mo-198950.lean). The initial PR description refers to an earlier revision.
+
+The final theorem `Quasi.infiniteFamily` takes excluded middle explicitly, as allowed in ZF. Infinitude means that every finite list misses some point. This definition does not require a sequence of distinct points. The proof constructs the Hartogs bound and all coding operations. The only axioms reported for both the standalone theorem and the submitted `OMA.solution` are `propext` and `Quot.sound`. The local submission checker accepted the proof and its type guard. Official review is pending.
+
+### Why compression works
+
+The new code uses bounded triples instead of arbitrary words. Within a well-ordered set of labels, assign each triple (i,x,y) with x,y at most i the least point still free, in lexicographic order. If no assignment fails, every ordered pair receives at least one output, and distinct pairs have disjoint outputs. Otherwise, at the first failure every point already has a unique earlier triple. All coordinates of these triples are bounded by the failed level i. A finite list covering the segment strictly below i would therefore give a finite list covering the whole set. Recursion on this strictly smaller infinite segment supplies a pairing there. Two distinct flags allow the boundary element i to be encoded along with all smaller entries. This compresses triples and then pairs of triples. Taking a least output in the given label order makes the coding single-valued. No ordering of X itself is used.
+
+[Bridge.lean](Bridge.lean) separately proves equivalence with the initial Lean formulation in ordinary classical Mathlib. It uses `Classical.choice` and is outside the dependency graph of the proof. The result concerns sets and families in Lean. It does not formalize a consistency predicate or a soundness theorem for ZF. The paper treats the general finite bound by a different route.
+
+Run the two files separately in the pinned project after fetching dependencies.
+
+```sh
+lake exe cache get Mathlib.Data.Set.Subsingleton Mathlib.Data.List.ProdSigma Mathlib.SetTheory.Cardinal.Arithmetic
+lake env lean -DautoImplicit=false -DrelaxedAutoImplicit=false -DwarningAsError=true ChoiceFree.lean
+lake env lean -DautoImplicit=false -DrelaxedAutoImplicit=false -DwarningAsError=true Bridge.lean
+```
+
+## Earlier word-coding proof
 
 [Revised.lean](Revised.lean) is a self-contained alternative for the case $d=1$. Run `lake env lean -DwarningAsError=true Revised.lean` using the pinned environment. Compile it separately from the original modules, which share declaration names.
 
