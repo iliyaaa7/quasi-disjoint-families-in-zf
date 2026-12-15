@@ -1,6 +1,6 @@
 """Submit exactly the two public Lean files from PR 267812. Python 3.9+, OpenSSH 8.2+."""
 import argparse, datetime, hashlib, json, pathlib, secrets, subprocess, tempfile
-import urllib.request, urllib.error
+import urllib.request, urllib.error, os, time, http.client
 
 ROOT = pathlib.Path(__file__).resolve().parent
 URL = 'https://lefttosolve.com/api/submit'
@@ -8,16 +8,45 @@ PINS = {
     'proofs/mo-198950.lean': '4c9e4c3534172f3f76155d36f5bc6b0ed6fd87201bb75d293aeed180d80e976b',
     'statements/mo-198950.lean': 'af354c38109955e99fea4eaeaccf742e3b4e678a0703d4ee206bc0dd813dc67a',
 }
-def request(url, payload=None):
-    req = urllib.request.Request(url, headers={'User-Agent':'MO198950-verification/1'})
-    if payload is not None:
-        req.add_header('Content-Type','application/json')
-        req.data = json.dumps(payload,ensure_ascii=False).encode()
+def request(url):
+    req=urllib.request.Request(url, headers={'User-Agent':'MO198950-verification/2'})
+    with urllib.request.urlopen(req,timeout=40) as r:
+        return r.read().decode()
+
+def lookup(sid):
+    url='https://lefttosolve.com/api/submissions/'+sid
+    print('Checking',url,flush=True)
     try:
-        with urllib.request.urlopen(req,timeout=120) as r:
-            return r.read().decode()
+        record=json.loads(request(url))
     except urllib.error.HTTPError as exc:
-        raise SystemExit('HTTP %s %s' % (exc.code,exc.read(450).decode(errors='replace')))
+        if exc.code==404:
+            return
+        raise
+    for item in record.get('receipts',[]):
+        print(item['path'],'https://lefttosolve.com/r/'+str(item['seq']),item.get('state',''))
+    print('Record found:',record.get('state'),record.get('rejected',[]))
+    raise SystemExit('No repeat upload. Check the record above.')
+
+def transmit(payload,sid):
+    raw=json.dumps(payload,ensure_ascii=False).encode()
+    package=ROOT/('MO198950-signed-'+sid+'.json')
+    package.write_bytes(raw)
+    print('Signed public submission saved:',package.name,flush=True)
+    print('Status: https://lefttosolve.com/api/submissions/'+sid,flush=True)
+    curl=str(pathlib.Path(os.environ['SystemRoot'])/'System32'/'curl.exe') if os.name=='nt' else 'curl'
+    for attempt in range(2):
+        out=subprocess.run([curl,'-q','-sS','--http1.1','--connect-timeout','15','--max-time','90',
+            '-H','Content-Type: application/json','--data-binary','@-',URL],input=raw,stdout=subprocess.PIPE)
+        if not out.returncode:
+            try:
+                result=json.loads(out.stdout)
+                if result.get('error') not in ('replay','in_progress'):
+                    return result
+            except (ValueError,AttributeError):
+                print('Unexpected server response.')
+        time.sleep(4)
+        lookup(sid)
+    raise SystemExit('No receipt confirmed. Keep the signed JSON. Do not send your private key.')
 
 def run():
     ap = argparse.ArgumentParser(description=__doc__)
@@ -34,6 +63,12 @@ def run():
     if not args.send:
         print('Dry run. No signature or upload. Use --send to publish under Apache 2.0.')
         return
+    print('MO-198950 receipt recovery v2')
+    lookup('cf91b3f2b32598002f0f2b13')
+    for prev in ROOT.glob('MO198950-signed-*.json'):
+        token=prev.stem.split('-')[-1]
+        if len(token)==24 and all(c in '0123456789abcdef' for c in token):
+            lookup(token)
     cfg=json.loads(request(URL))
     if not (cfg.get('enabled') and cfg.get('mode')=='live' and cfg['receipts']['open']):
         raise SystemExit('Live receipt intake unavailable. No upload.')
@@ -68,7 +103,8 @@ def run():
         allow.write_bytes(''.join('iliyaaa7 '+k+'\n' for k in keys if k.startswith(('ssh-ed25519 ','ssh-rsa ','ecdsa-sha2-'))).encode())
         subprocess.run(['ssh-keygen','-Y','sign','-f',str(args.key),'-n','lefttosolve-submit',str(m)],check=True)
         subprocess.run(['ssh-keygen','-Y','verify','-f',str(allow),'-I','iliyaaa7','-n','lefttosolve-submit','-s',str(sig)],input=m.read_bytes(),check=True)
-        result=json.loads(request(URL,dict(manifest=manifest,signature=sig.read_text('ascii'),files=files)))
+        sid=hashlib.sha256(('iliyaaa7 '+lines[5].split()[1]).encode()).hexdigest()[:24]
+        result=transmit(dict(manifest=manifest,signature=sig.read_text('ascii'),files=files),sid)
     print('Submission',result.get('submission'),'mode',result.get('mode'))
     print('Save the receipt links below for tracking.')
     for receipt in result.get('receipts',[]):
@@ -79,4 +115,7 @@ def run():
         raise SystemExit('Two live receipts not confirmed. Check the status before retrying.')
     print('Both files receipted. Verification and credit are pending.')
 if __name__=='__main__':
-    run()
+    try:
+        run()
+    except (OSError,http.client.HTTPException,ValueError,subprocess.CalledProcessError) as exc:
+        raise SystemExit('Stopped. Check the printed status URL before retrying. '+str(exc))
